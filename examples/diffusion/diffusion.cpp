@@ -336,7 +336,7 @@ void diffusion_generate(llama_context *          ctx,
                     float conf = calculate_confidence(cur_p, params.algorithm, rng);
 
                     sampled_tokens[i] = sampled_token;
-                    confidences.emplace_back(conf, i);
+                    confidences.emplace_back(conf, (int32_t) i);
                 }
 
                 int32_t transfer_count = calculate_transfer_count(

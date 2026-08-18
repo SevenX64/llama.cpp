@@ -133,6 +133,8 @@ static __global__ void quantize_mmq_nvfp4(
 
     const int64_t blocks_per_col = (ne0 + QK_FP4_MMQ - 1) / QK_FP4_MMQ;
 
+    GGML_UNUSED(blocks_per_col);
+
     int64_t base_idx;
     if constexpr (scatter) {
         base_idx = (int64_t) blockIdx.x * s02; // one physical row per token

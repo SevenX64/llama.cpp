@@ -9,13 +9,6 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 add_library(${TARGET} STATIC httplib.cpp httplib.h)
 
-# disable warnings in 3rd party code
-if (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-    target_compile_options(${TARGET} PRIVATE /w)
-else()
-    target_compile_options(${TARGET} PRIVATE -w)
-endif()
-
 target_link_libraries(${TARGET} PRIVATE Threads::Threads)
 
 if (WIN32 AND NOT MSVC)
@@ -87,6 +80,9 @@ elseif (LLAMA_BUILD_LIBRESSL)
 
     set(LIBRESSL_ARGS
         URL "https://cdn.openbsd.org/pub/OpenBSD/LibreSSL/libressl-${LIBRESSL_VERSION}.tar.gz"
+        PATCH_COMMAND ${CMAKE_COMMAND}
+            -DMLKEM_KEY_C=crypto/mlkem/mlkem_key.c
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/libressl-patch.cmake"
     )
     if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.24)
         list(APPEND LIBRESSL_ARGS DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
@@ -153,37 +149,11 @@ elseif (LLAMA_OPENSSL)
     endif()
 endif()
 
-# disable warnings in 3rd party code
-if(LLAMA_BUILD_BORINGSSL OR LLAMA_BUILD_LIBRESSL)
-    if (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-        target_compile_options(ssl PRIVATE /w)
-        target_compile_options(crypto PRIVATE /w)
-        if(LLAMA_BUILD_BORINGSSL)
-            target_compile_options(fipsmodule PRIVATE /w)
-        endif()
-        if(LLAMA_BUILD_LIBRESSL)
-            target_compile_options(ssl_obj PRIVATE /w)
-            target_compile_options(bs_obj PRIVATE /w)
-            target_compile_options(compat_obj PRIVATE /w)
-            target_compile_options(crypto_obj PRIVATE /w)
-        endif()
-    else()
-        target_compile_options(ssl PRIVATE -w)
-        target_compile_options(crypto PRIVATE -w)
-        if(LLAMA_BUILD_BORINGSSL)
-            target_compile_options(fipsmodule PRIVATE -w)
-        endif()
-        if(LLAMA_BUILD_LIBRESSL)
-            target_compile_options(ssl_obj PRIVATE -w)
-            target_compile_options(bs_obj PRIVATE -w)
-            target_compile_options(compat_obj PRIVATE -w)
-            target_compile_options(crypto_obj PRIVATE -w)
-        endif()
-    endif()
-endif()
-
 if (CPPHTTPLIB_OPENSSL_SUPPORT)
     target_compile_definitions(${TARGET} PUBLIC CPPHTTPLIB_OPENSSL_SUPPORT) # used in server.cpp
+    if (WIN32)
+        target_compile_definitions(${TARGET} PUBLIC NOCRYPT)
+    endif()
     if (APPLE AND CMAKE_SYSTEM_NAME STREQUAL "Darwin")
         find_library(CORE_FOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
         find_library(SECURITY_FRAMEWORK Security REQUIRED)

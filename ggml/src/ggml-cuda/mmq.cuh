@@ -481,6 +481,9 @@ static __device__ __forceinline__ void ggml_cuda_mmq_write_back_mma(
     constexpr int rows_per_warp = ggml_cuda_mmq_get_rows_per_warp(type, J, fallback);
     constexpr int ntx           = rows_per_warp/tile_C::I; // Number of x minitiles per warp.
 
+    GGML_UNUSED(nwarps);
+    GGML_UNUSED(I);
+
     const int i0 = (threadIdx.y / ntx) * (ntx*tile_C::I);
 
     const bool y_scale_used = y_scale != nullptr;
@@ -535,6 +538,8 @@ struct ggml_cuda_mmq_util_funcs {
 template <ggml_type type, int J, bool fallback>
 static constexpr __device__ ggml_cuda_mmq_util_funcs ggml_cuda_mmq_get_util_funcs() {
     constexpr int I = ggml_cuda_mmq_get_I(type, J, fallback);
+
+    GGML_UNUSED(I);
 
     if (!ggml_cuda_mmq_get_config(type, J, fallback).use_mma_data_layout()) {
         switch (type) {
